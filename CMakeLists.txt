@@ -48,5 +48,6 @@ endfunction()
 
 add_subdirectory(RecoMCTruthLinkers)
 add_subdirectory(TrackingPerformance)
+add_subdirectory(ParticleFlowPerformance)
 
 include(cmake/CreateProjectConfig.cmake)
