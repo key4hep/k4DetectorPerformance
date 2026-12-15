@@ -77,6 +77,10 @@ install(TARGETS ${PackageName}
 )
 
 install(FILES ${test_scripts} DESTINATION test)
+install(PROGRAMS ${PROJECT_SOURCE_DIR}/scripts/plotParticleFlowPerformance.py DESTINATION ${CMAKE_INSTALL_BINDIR})
+# plot configurations of plotParticleFlowPerformance.py, found relative to the installed script
+install(DIRECTORY ${PROJECT_SOURCE_DIR}/config/ DESTINATION ${CMAKE_INSTALL_DATADIR}/ParticleFlowPerformance/config
+  FILES_MATCHING PATTERN "*.toml")
 
 # Test on a CLD reconstruction output: 100 Z -> uds events at 91 GeV (CLD_o2_v09) with PandoraPFOs and the calorimeter
 # hit and track to MC links

@@ -20,7 +20,7 @@
 
 ##
 ## Test for ParticleFlowValidation: runs it on a CLD reconstruction output (with PandoraPFOs and
-## the calorimeter hit and track to MC links), checks the output tree.
+## the calorimeter hit and track to MC links), checks the output trees and runs the plotting script.
 ##
 ## Usage: testParticleFlowValidation.sh /path/to/reco.edm4hep.root
 ##
@@ -29,9 +29,11 @@ set -eu
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 RUN_FILE="${SCRIPT_DIR}/runParticleFlowValidation.py"
+PLOT_SCRIPT="${PFLOW_PLOT_SCRIPT:-${SCRIPT_DIR}/../scripts/plotParticleFlowPerformance.py}"
 INPUT_FILE="${1:-}"
 CLD_XML="${PFLOW_CLD_COMPACT_FILE:-${K4GEO}/FCCee/CLD/compact/CLD_o2_v09/CLD_o2_v09.xml}"
 VALIDATION_FILE="${VALIDATION_FILE:-pflow_validation_test.root}"
+PLOT_DIR="${PLOT_DIR:-pflow_validation_test_plots}"
 
 if [ -z "${INPUT_FILE}" ] || [ ! -f "${INPUT_FILE}" ]; then
   echo "ERROR: input file not given or not found: '${INPUT_FILE}'"
@@ -79,5 +81,14 @@ for e in errors:
     print("ERROR:", e)
 sys.exit(1 if errors else 0)
 EOF
+
+python3 "${PLOT_SCRIPT}" "${VALIDATION_FILE}:test" --matchers A,T --output-dir "${PLOT_DIR}" --n-bootstrap 20
+for pdf in efficiency fake_rate confusion_matrices energy_resolution angular_resolution visible_energy_mass \
+  clustering_efficiency fake_energy matching_iou; do
+  if [ ! -s "${PLOT_DIR}/${pdf}.pdf" ]; then
+    echo "ERROR: ${PLOT_DIR}/${pdf}.pdf not written"
+    exit 1
+  fi
+done
 
 echo "ParticleFlowValidation test completed successfully."

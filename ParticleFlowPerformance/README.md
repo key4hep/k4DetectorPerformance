@@ -19,9 +19,10 @@ limitations under the License.
 # ParticleFlowValidation
 
 `ParticleFlowValidation` evaluates a particle-flow reconstruction by matching its reconstructed
-particles (PFOs) to Monte Carlo truth targets. It writes a ROOT tree with
-the quantities needed for the performance plots of
-[arXiv:2603.04084](https://arxiv.org/abs/2603.04084) (HitPf).
+particles (PFOs) to Monte Carlo truth targets. It writes ROOT trees from which
+`scripts/plotParticleFlowPerformance.py` makes the performance plots of
+[arXiv:2603.04084](https://arxiv.org/abs/2603.04084) (HitPf), for one particle-flow algorithm
+or overlaid for several.
 
 The truth definition and the default matching follow the HitPf code (Zenodo records
 [18775074](https://doi.org/10.5281/zenodo.18775074) and
@@ -187,9 +188,57 @@ k4run ParticleFlowPerformance/test/runParticleFlowValidation.py \
     --inputFile out_reco_edm4hep_REC.edm4hep.root \
     --compactFile $K4GEO/FCCee/CLD/compact/CLD_o2_v07/CLD_o2_v07.xml \
     --validationFile pandora.root
+plotParticleFlowPerformance.py pandora.root:Pandora other.root:Other --output-dir plots
 # compare the matchings for one input (all of them computed by the validation)
 k4run ParticleFlowPerformance/test/runParticleFlowValidation.py \
     --inputFile out_reco_edm4hep_REC.edm4hep.root \
     --compactFile $K4GEO/FCCee/CLD/compact/CLD_o2_v07/CLD_o2_v07.xml \
     --matchers A,Ae,Aw,T --validationFile pandora_matchings.root
+plotParticleFlowPerformance.py pandora_matchings.root:Pandora --matchers A,Ae,Aw,T --output-dir plots_matching
+# definitions, binning and axes of the HitPf paper, for comparisons with its figures
+plotParticleFlowPerformance.py pandora.root:Pandora --definitions hitpf-quirks --config hitpf_figures \
+    --output-dir plots_paper
 ```
+
+### Plot configuration
+
+How the plots look comes from TOML files in `config/` (installed to `share/ParticleFlowPerformance/config`):
+`default.toml` is always read, the files given with `--config` (a path, or the name of a file in that
+directory) override it in order. They set the energy binning shared by all inputs (edges, which edge
+is inclusive, where the points sit), the energy range per class with per-plot exceptions, the y range
+per plot and class (fixed, automatic, or fixed but growing to fit), log axes, the classes shown, the
+classes whose target plots (efficiencies, resolutions) are split into primary targets (from the
+generator) and secondary targets (created in the simulation; by default the muons, which in Z -> qq
+are almost all from decays in flight), the energy ranges of the confusion matrices and the binning
+and ranges of the distributions. Unknown
+options are errors. `hitpf_figures.toml` holds the binning and axis ranges of the figures of the
+HitPf paper; points outside the y range (above a fixed maximum, or e.g. zero on a log axis) are drawn
+as arrows at that edge.
+
+### Definitions
+
+`--definitions hitpf` switches to the definitions of the HitPf analysis code: classes from PDG lists
+(particles outside the lists are in no class), only π±/p± and n/K⁰L as charged and neutral hadrons
+in the resolutions (no kaons), fakes in the confusion matrix selected by their calorimeter hit energy
+(clusterless PFOs never enter) with the fake row normalised by the matrix column, and energy ranges
+of the confusion matrices that exclude the lower edge. The PDG lists are made charge symmetric.
+`--definitions hitpf-quirks` also reproduces what looks unintended in that code: signed PDG lists (no
+anti-neutrons, anti-Λ, ...), the HitPf PDG table for the true classes of the confusion matrix (Ξ± and
+charged nuclei as neutral hadrons), reconstructed PDG codes outside ±211, 2112, ±130, 22, ±11, ±13
+counted as missed (never the case for Pandora, which produces only these), only π± (no protons) with
+positive charged PFOs (PDG +211) in the charged-hadron resolutions, and only n/n̄ (no K⁰L) in the
+neutral-hadron resolutions (the HitPf code preselects π/p and n/K⁰L, but then keeps only |PDG| 211
+and 2112). The definitions can also be chosen per input as `file.root:label:DEFINITIONS`, e.g. to
+overlay the same file with our and the HitPf definitions on the same binning:
+`plotParticleFlowPerformance.py pandora.root:"HitPf defs":hitpf-quirks pandora.root:"our defs":default`.
+The paper additionally requires the correct class from HitPf for its Pandora resolutions, which
+cannot be reproduced without HitPf output.
+
+The plots follow the paper definitions: efficiency with the correct class vs true energy, fake
+rate vs reco energy, confusion matrices (rows normalised, the fake row per predicted class),
+energy resolution as half the 16-84% interval over the median of E_reco/E_true, angular
+resolution as the 68% quantile of the opening angle (both only for matches with the correct class:
+a charged hadron reconstructed as neutral hadron gets its direction from the cluster position,
+hundreds of mrad off at low energy, which the paper's Pandora curves cannot contain), visible energy and mass ratios with median
+and the same relative width, clustering efficiency and the fake energy fraction per reco-energy
+bin. Uncertainties are Clopper-Pearson intervals for ratios of counts and bootstrap otherwise.

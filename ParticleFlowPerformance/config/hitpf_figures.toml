@@ -1,0 +1,54 @@
+# Energy binning and axis ranges of the figures of arXiv:2603.04084 (HitPf), from its plotting code
+# (set_xlim / set_ylim; the photon sigma_E/E range, automatic there, read off Fig. 6). For a direct comparison
+# with the figures use it together with --definitions hitpf or hitpf-quirks. Overrides default.toml.
+
+split_by_origin = []  # the figures do not split classes by origin
+
+[binning]
+# exp(arange(ln 0.1, ln 80, 0.2)): a factor exp(0.2) = 1.22 per bin
+edges = { exp = { from = 0.1, to = 80.0, step = 0.2 } }
+closed = "right"      # bins (low, high]
+point = "arithmetic"  # points at (low + high) / 2
+
+[energy_range]
+to_bin_edges = false  # the figures end between bin edges
+min = { charged_hadrons = 0.3, photons = 0.1, neutral_hadrons = 1.5, electrons = 0.1, muons = 0.1 }
+max = { charged_hadrons = 40.0, photons = 40.0, neutral_hadrons = 40.0, electrons = 40.0, muons = 40.0 }
+
+# y ranges for the classes of the figures (charged hadrons, photons, neutral hadrons)
+
+[plots.efficiency]
+charged_hadrons = { y_max = 1.01 }
+photons = { y_max = 1.01 }
+neutral_hadrons = { y_max = 1.01 }
+
+[plots.fake_rate]
+charged_hadrons = { y_min = 1e-4, y_max = 1.0 }
+photons = { y_min = 1e-4, y_max = 1.0 }
+neutral_hadrons = { y_min = 1e-4, y_max = 1.0 }
+
+[plots.clustering_efficiency]
+charged_hadrons = { y_max = 1.01, energy_min = 0.1 }  # set_xlim in plot_clustering_eff
+photons = { y_max = 1.01 }  # no set_xlim there: from 0.1 GeV like the others
+neutral_hadrons = { y_max = 1.01 }
+
+[plots.energy_resolution]
+charged_hadrons = { y_max = 0.03 }
+photons = { y_max = 0.39, grow_to_fit = true }  # automatic in the HitPf code: the paper's range reflects its data
+neutral_hadrons = { y_max = 1.1 }
+
+[plots.angular_resolution]
+charged_hadrons = { y_max = 60.0 }
+photons = { y_max = 60.0 }
+neutral_hadrons = { y_max = 60.0 }
+
+[plots.fake_energy]
+charged_hadrons = { y_min = 1e-4, y_max = 5.0, energy_min = 0.1 }  # set_xlim in plot_fake_energy
+photons = { y_min = 1e-4, y_max = 5.0 }
+neutral_hadrons = { y_min = 1e-4, y_max = 5.0 }
+
+# absolute visible energy and mass: not a figure of the paper (Fig. 7 shows the ratios to the true values)
+
+[plots.visible_energy_mass_abs]
+y_max_at_least = 0.088
+y_headroom = 1.15
