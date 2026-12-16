@@ -1,0 +1,88 @@
+# Plot choices of plotParticleFlowPerformance.py: energy binning, axis ranges and the classes shown, for
+# Z -> qq at the Z pole (sqrt(s) = 91 GeV). Other samples need their own configuration on top of this one,
+# at least with the [energy_range] maxima and the range and reference mass of [plots.visible_energy_mass_abs].
+# Always read first; the files given with --config override it in order: [binning] and [energy_range] are
+# replaced as a whole, the tables under [plots] (of a plot and of its classes) are merged value by value.
+# The physics definitions (classes, selections) are not configured here but chosen with --definitions.
+#
+# Class names: charged_hadrons, photons, neutral_hadrons, electrons, muons.
+# A y limit that is not given, or "auto", is automatic.
+
+# classes of the per-class plots, in page order (a plot can override it with its own `classes`)
+classes = ["charged_hadrons", "photons", "neutral_hadrons", "electrons", "muons"]
+# classes whose plots of targets (efficiencies, resolutions) get two pages instead of one: primary targets
+# (from the generator) and secondary targets (created in the simulation: decays in flight, interactions,
+# conversions). In Z -> qq 99% of the muon targets are muons from pion and kaon decays in the tracker.
+split_by_origin = ["muons"]
+
+[binning]
+# energy bins of the per-class plots, shared by all inputs
+# log: bins of 1/per_decade decades from `from` until `to` is covered (here up to 10^1.7 = 50.1 GeV)
+edges = { log = { from = 0.1, to = 50.0, per_decade = 10 } }
+closed = "left"      # bins [low, high)
+point = "geometric"  # points at sqrt(low * high)
+
+[energy_range]
+# x axis of the per-class plots in GeV; a bin is shown if it overlaps the range. With to_bin_edges (the
+# default) each limit is moved to the nearest bin edge on a log scale, e.g. 50 -> 50.12, 30 -> 31.62
+to_bin_edges = true
+min = { charged_hadrons = 0.2, photons = 0.1, neutral_hadrons = 0.5, electrons = 0.1, muons = 0.1 }
+max = { charged_hadrons = 50, photons = 50, neutral_hadrons = 50, electrons = 30, muons = 20 }
+# charged hadrons from 0.2 GeV, neutral hadrons from 0.5 GeV: below there are hardly any targets;
+# each class ends with its last bin with at least 20 targets (as --min-entries) in Z->qq at the Z pole
+# (the leptons come from hadron decays)
+
+# --- per-class plots: y_min, y_max, log_y, classes; per class (e.g. [plots.efficiency.photons]):
+#     y_min, y_max, energy_min (instead of energy_range.min) and grow_to_fit (y_max grows to fit the points)
+
+[plots.efficiency]
+y_min = 0.0
+y_max = 1.05
+
+[plots.fake_rate]
+log_y = true
+
+[plots.clustering_efficiency]
+y_min = 0.0
+y_max = 1.05
+
+[plots.energy_resolution]
+y_min = 0.0
+
+[plots.momentum_resolution]
+y_min = 0.0
+classes = ["charged_hadrons", "electrons", "muons"]
+
+[plots.angular_resolution]
+y_min = 0.0
+
+[plots.fake_energy]
+log_y = true
+
+# --- confusion matrices: one page per energy range [GeV]
+
+[plots.confusion_matrices]
+energy_ranges = [[1.0, 10.0], [10.0, 100.0]]
+
+# --- distributions: bins = [n, low, high], x range; y_max = max(y_max_at_least, y_headroom * highest bin in the
+#     x range), y_max_at_least defaults to 0
+
+[plots.visible_energy_mass]
+bins = [100, 0.5, 1.5]
+x = [0.5, 1.5]
+y_headroom = 1.25
+
+[plots.visible_energy_mass_abs]
+# Z -> qq at the Z pole: the width is given relative to m_Z
+bins = [120, 60.0, 120.0]
+x = [60.0, 120.0]
+y_headroom = 1.25
+reference_mass = 91.1876
+reference_label = "m_{Z}"
+
+[plots.matching_iou]
+# IoU = 1 (the PFO and the target share all their nodes) gets its own bin [1, 1.02): with an upper edge at 1
+# it would be overflow, i.e. not drawn, but it is frequent (Z -> qq: 12 % of the pairs of matching A, 47 % of T)
+bins = [51, 0.0, 1.02]
+x = [0.0, 1.02]
+y_headroom = 1.25
